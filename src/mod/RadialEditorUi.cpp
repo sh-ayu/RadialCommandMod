@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <thread>
 #include <vector>
 
 #ifndef WIN32_LEAN_AND_MEAN
@@ -35,6 +36,8 @@ using Clock = std::chrono::steady_clock;
 int64_t toNs(Clock::time_point t) noexcept { return t.time_since_epoch().count(); }
 
 std::atomic<int64_t> gGrabBlockedUntilNs{0};
+std::atomic<bool>    gGrabHookShuttingDown{true};
+std::atomic<int>     gGrabHookInFlight{0};
 
 LL_TYPE_INSTANCE_HOOK(
     RadialEditorGrabMouseHook,
@@ -43,7 +46,18 @@ LL_TYPE_INSTANCE_HOOK(
     &ClientInstance::$grabMouse,
     void
 ) {
-    if (toNs(Clock::now()) < gGrabBlockedUntilNs.load(std::memory_order_acquire)) {
+    struct InFlightGuard {
+        std::atomic<int>& count;
+        explicit InFlightGuard(std::atomic<int>& c) noexcept : count(c) {
+            count.fetch_add(1, std::memory_order_acq_rel);
+        }
+        ~InFlightGuard() noexcept {
+            count.fetch_sub(1, std::memory_order_acq_rel);
+        }
+    } guard(gGrabHookInFlight);
+
+    if (!gGrabHookShuttingDown.load(std::memory_order_acquire)
+        && toNs(Clock::now()) < gGrabBlockedUntilNs.load(std::memory_order_acquire)) {
         return;
     }
     origin();
@@ -376,24 +390,39 @@ void renderWheelPreview(
 RadialEditorUi::RadialEditorUi() = default;
 
 bool RadialEditorUi::installHooks() noexcept {
-    if (mHookInstalled) return true;
+    if (mHookInstalled) {
+        gGrabHookShuttingDown.store(false, std::memory_order_release);
+        return true;
+    }
     try {
+        gGrabHookShuttingDown.store(false, std::memory_order_release);
         mHookInstalled = (RadialEditorGrabMouseHook::hook() == 0);
+        if (!mHookInstalled) {
+            gGrabHookShuttingDown.store(true, std::memory_order_release);
+        }
         return mHookInstalled;
     } catch (...) {
+        gGrabHookShuttingDown.store(true, std::memory_order_release);
         return false;
     }
 }
 
 void RadialEditorUi::uninstallHooks() noexcept {
     mActive.store(false, std::memory_order_release);
+    gGrabHookShuttingDown.store(true, std::memory_order_release);
     gGrabBlockedUntilNs.store(0, std::memory_order_release);
     if (mHookInstalled) {
         try {
-            RadialEditorGrabMouseHook::unhook();
+            if (RadialEditorGrabMouseHook::unhook()) {
+                mHookInstalled = false;
+            }
         } catch (...) {
         }
-        mHookInstalled = false;
+        // Bounded drain for any in-flight detour call on another thread before returning from disable().
+        auto const deadline = Clock::now() + std::chrono::milliseconds(50);
+        while (gGrabHookInFlight.load(std::memory_order_acquire) > 0 && Clock::now() < deadline) {
+            std::this_thread::yield();
+        }
     }
 }
 

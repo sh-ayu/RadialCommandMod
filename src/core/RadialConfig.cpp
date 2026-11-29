@@ -1,6 +1,7 @@
 #include "core/RadialConfig.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <charconv>
 #include <chrono>
@@ -1223,15 +1224,21 @@ bool saveConfigFile(std::filesystem::path const& path, RadialConfig const& cfg) 
         if (path.has_parent_path()) {
             std::filesystem::create_directories(path.parent_path(), ec);
         }
+        static std::atomic<uint64_t> sTmpSeq{0};
         auto tmp = path;
-        tmp += ".tmp";
+        tmp += ".tmp." + std::to_string(sTmpSeq.fetch_add(1, std::memory_order_relaxed) + 1);
         {
             std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
             if (!out) return false;
             std::string body = serializeConfigJson(cfg);
             out.write(body.data(), static_cast<std::streamsize>(body.size()));
             out.flush();
-            if (!out.good()) return false;
+            if (!out.good()) {
+                out.close();
+                std::error_code rmEc;
+                std::filesystem::remove(tmp, rmEc);
+                return false;
+            }
         }
         std::filesystem::rename(tmp, path, ec);
         if (ec) {

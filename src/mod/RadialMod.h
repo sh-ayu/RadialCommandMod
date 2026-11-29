@@ -74,7 +74,8 @@ private:
     void           dispatchAction(ClientInstance& client, QueuedAction const& act) noexcept;
     bool           executeBuiltinRcCommand(std::string_view rawCmd, ClientInstance& client) noexcept;
     ResolvedLang   currentLangLocked() const noexcept;
-    void           saveConfigAsyncSafe(RadialConfig const& snapshot) noexcept;
+    // Caller must hold mSaveMutex (and must NOT hold mMutex; lock order is always mSaveMutex -> mMutex).
+    void           saveConfigLocked(RadialConfig const& snapshot) noexcept;
 
     std::shared_ptr<ll::mod::NativeMod> mSelf;
     std::filesystem::path               mConfigPath;
@@ -91,6 +92,7 @@ private:
     std::atomic<bool>    mSynthesizingKeyUp{false};
     std::atomic<bool>    mPendingMoveReset{false};
 
+    std::mutex       mSaveMutex; // Serializes config file I/O & config update-then-save ordering (acquire before mMutex).
     std::mutex       mMutex;
     bool             mActKeyDown                = false;
     bool             mSuppressWheelUntilRelease = false;

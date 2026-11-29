@@ -156,7 +156,7 @@ ResolvedLang RadialMod::currentLangLocked() const noexcept {
     return resolveUiLanguage(mConfig.language, mSystemIsJapanese);
 }
 
-void RadialMod::saveConfigAsyncSafe(RadialConfig const& snapshot) noexcept {
+void RadialMod::saveConfigLocked(RadialConfig const& snapshot) noexcept {
     try {
         if (!mConfigPath.empty()) {
             saveConfigFile(mConfigPath, snapshot);
@@ -191,29 +191,33 @@ bool RadialMod::load() {
     mSystemIsJapanese = detectSystemJapanese();
     mConfigPath       = mSelf->getConfigDir() / "config.json";
 
-    auto loaded = loadConfigFile(mConfigPath);
+    ConfigLoadResult loaded;
     {
-        std::lock_guard lock(mMutex);
-        mActKeyDown                = false;
-        mSuppressWheelUntilRelease = false;
-        mConfig                    = loaded.config;
-        mVerboseLog.store(mConfig.verboseLog, std::memory_order_relaxed);
-        mController.setConfig(mConfig, steadyNowMs());
-    }
+        std::lock_guard saveLock(mSaveMutex);
+        loaded = loadConfigFile(mConfigPath);
+        {
+            std::lock_guard lock(mMutex);
+            mActKeyDown                = false;
+            mSuppressWheelUntilRelease = false;
+            mConfig                    = loaded.config;
+            mVerboseLog.store(mConfig.verboseLog, std::memory_order_relaxed);
+            mController.setConfig(mConfig, steadyNowMs());
+        }
 
-    if (!loaded.existed || loaded.corrupted) {
-        if (loaded.corrupted) {
-            mSelf->getLogger().warn(
-                "RadialCommandMod: corrupt config backed up ({}); writing defaults to {}",
-                loaded.warning,
-                mConfigPath.string()
-            );
+        if (!loaded.existed || loaded.corrupted) {
+            if (loaded.corrupted) {
+                mSelf->getLogger().warn(
+                    "RadialCommandMod: corrupt config backed up ({}); writing defaults to {}",
+                    loaded.warning,
+                    mConfigPath.string()
+                );
+            }
+            if (!saveConfigFile(mConfigPath, loaded.config)) {
+                mSelf->getLogger().warn("RadialCommandMod: failed to write default config to {}", mConfigPath.string());
+            }
+        } else if (!loaded.warning.empty()) {
+            mSelf->getLogger().warn("RadialCommandMod: config warnings: {}", loaded.warning);
         }
-        if (!saveConfigFile(mConfigPath, loaded.config)) {
-            mSelf->getLogger().warn("RadialCommandMod: failed to write default config to {}", mConfigPath.string());
-        }
-    } else if (!loaded.warning.empty()) {
-        mSelf->getLogger().warn("RadialCommandMod: config warnings: {}", loaded.warning);
     }
 
     mSelf->getLogger().info(
@@ -245,6 +249,7 @@ bool RadialMod::enable() {
         [this](RadialConfig const& updated, std::string& msgOut) -> bool {
             RadialConfig clean = updated;
             sanitizeConfig(clean);
+            std::lock_guard saveLock(mSaveMutex);
             if (!saveConfigFile(mConfigPath, clean)) {
                 msgOut = "Failed to write " + mConfigPath.string();
                 return false;
@@ -1090,8 +1095,9 @@ std::string RadialMod::describePresets() {
 }
 
 bool RadialMod::toggleEnabled() {
-    RadialConfig snap;
-    bool         nowOn = false;
+    std::lock_guard saveLock(mSaveMutex);
+    RadialConfig    snap;
+    bool            nowOn = false;
     {
         std::lock_guard lock(mMutex);
         mConfig.enabled = !mConfig.enabled;
@@ -1099,7 +1105,7 @@ bool RadialMod::toggleEnabled() {
         if (!nowOn) mController.cancelWheel();
         snap = mConfig;
     }
-    saveConfigAsyncSafe(snap);
+    saveConfigLocked(snap);
     return nowOn;
 }
 
@@ -1119,7 +1125,8 @@ void RadialMod::requestOpenEditor() {
 }
 
 bool RadialMod::reloadConfig(std::string& messageOut) {
-    auto loaded = loadConfigFile(mConfigPath);
+    std::lock_guard saveLock(mSaveMutex);
+    auto            loaded = loadConfigFile(mConfigPath);
     if (!loaded.existed) {
         messageOut = "RadialCommandMod: config.json not found (" + mConfigPath.string() + ")";
         return false;
@@ -1142,7 +1149,8 @@ bool RadialMod::reloadConfig(std::string& messageOut) {
 }
 
 void RadialMod::resetConfig() {
-    RadialConfig snap;
+    std::lock_guard saveLock(mSaveMutex);
+    RadialConfig    snap;
     {
         std::lock_guard lock(mMutex);
         mActKeyDown                = false;
@@ -1152,7 +1160,7 @@ void RadialMod::resetConfig() {
         mController.setConfig(mConfig, steadyNowMs());
         snap = mConfig;
     }
-    saveConfigAsyncSafe(snap);
+    saveConfigLocked(snap);
 }
 
 bool RadialMod::selectPresetByName(std::string_view nameOrId, std::string& messageOut) {
@@ -1183,14 +1191,15 @@ bool RadialMod::setActivationKeyByName(std::string_view keyName, std::string& me
                    + "' (examples: Alt, Tab, R, V, G, CapsLock, Mouse4, Mouse5)";
         return false;
     }
-    RadialConfig snap;
+    std::lock_guard saveLock(mSaveMutex);
+    RadialConfig    snap;
     {
         std::lock_guard lock(mMutex);
         mActKeyDown           = false;
         mConfig.activationKey = *vk;
         snap                  = mConfig;
     }
-    saveConfigAsyncSafe(snap);
+    saveConfigLocked(snap);
     messageOut = "RadialCommandMod: wheel key set to " + keyCodeToName(*vk);
     return true;
 }
@@ -1202,13 +1211,14 @@ bool RadialMod::setEditorKeyByName(std::string_view keyName, std::string& messag
                    + "' (examples: F12, F6, Insert, None)";
         return false;
     }
-    RadialConfig snap;
+    std::lock_guard saveLock(mSaveMutex);
+    RadialConfig    snap;
     {
         std::lock_guard lock(mMutex);
         mConfig.editorKey = *vk;
         snap              = mConfig;
     }
-    saveConfigAsyncSafe(snap);
+    saveConfigLocked(snap);
     messageOut = "RadialCommandMod: editor key set to " + keyCodeToName(*vk);
     return true;
 }
@@ -1219,14 +1229,15 @@ bool RadialMod::setActivationModeByName(std::string_view modeName, std::string& 
         messageOut = "RadialCommandMod: unknown mode '" + std::string(modeName) + "' (use 'hold' or 'toggle')";
         return false;
     }
-    RadialConfig snap;
+    std::lock_guard saveLock(mSaveMutex);
+    RadialConfig    snap;
     {
         std::lock_guard lock(mMutex);
         mConfig.activationMode = *mode;
         sanitizeConfig(mConfig);
         snap = mConfig;
     }
-    saveConfigAsyncSafe(snap);
+    saveConfigLocked(snap);
     messageOut = "RadialCommandMod: mode set to " + std::string(activationModeToString(*mode));
     return true;
 }
@@ -1237,20 +1248,22 @@ bool RadialMod::setLanguageByName(std::string_view langName, std::string& messag
         messageOut = "RadialCommandMod: unknown language '" + std::string(langName) + "' (use 'auto', 'ja', or 'en')";
         return false;
     }
-    RadialConfig snap;
+    std::lock_guard saveLock(mSaveMutex);
+    RadialConfig    snap;
     {
         std::lock_guard lock(mMutex);
         mConfig.language = *lang;
         snap             = mConfig;
     }
-    saveConfigAsyncSafe(snap);
+    saveConfigLocked(snap);
     messageOut = "RadialCommandMod: language set to " + std::string(uiLanguageToString(*lang));
     return true;
 }
 
 float RadialMod::setSensitivity(float value) {
-    RadialConfig snap;
-    float        out = value;
+    std::lock_guard saveLock(mSaveMutex);
+    RadialConfig    snap;
+    float           out = value;
     {
         std::lock_guard lock(mMutex);
         mConfig.flickSensitivity = value;
@@ -1258,13 +1271,14 @@ float RadialMod::setSensitivity(float value) {
         out  = mConfig.flickSensitivity;
         snap = mConfig;
     }
-    saveConfigAsyncSafe(snap);
+    saveConfigLocked(snap);
     return out;
 }
 
 int RadialMod::setGlobalCooldown(int ms) {
-    RadialConfig snap;
-    int          out = ms;
+    std::lock_guard saveLock(mSaveMutex);
+    RadialConfig    snap;
+    int             out = ms;
     {
         std::lock_guard lock(mMutex);
         mConfig.globalCooldownMs = ms;
@@ -1272,7 +1286,7 @@ int RadialMod::setGlobalCooldown(int ms) {
         out  = mConfig.globalCooldownMs;
         snap = mConfig;
     }
-    saveConfigAsyncSafe(snap);
+    saveConfigLocked(snap);
     return out;
 }
 
