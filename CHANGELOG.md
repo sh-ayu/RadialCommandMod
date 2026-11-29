@@ -2,6 +2,12 @@
 
 All notable changes to **RadialCommandMod** are documented in this file.
 
+## [1.0.3] - 2026-11-29
+
+### Fixed
+- **Config saves no longer race**: Saves from chat commands, the in-game editor, reload, and reset are serialized, so concurrent changes cannot overwrite each other or leave a half-written `config.json`. Each save uses its own temporary file, which is removed if the write fails.
+- **Safer disable/unload**: Disabling the mod now waits briefly for any in-flight mouse-grab hook call to finish, and the hook stops blocking mouse grab once shutdown starts, so the cursor cannot stay released after the editor closes during unload.
+
 ## [1.0.2] - 2026-11-27
 
 ### Fixed
