@@ -2,6 +2,12 @@
 
 All notable changes to **RadialCommandMod** are documented in this file.
 
+## [1.0.6] - 2026-12-27
+
+### Fixed
+
+- **Android version listed on LeviMC**: `lip.toml` only named the Windows package, so the mod was not offered for Android there. The Android package is now included. Nothing else changed in either version.
+
 ## [1.0.5] - 2026-12-27
 
 ### Added

@@ -2,10 +2,10 @@
   "format_version": 3,
   "format_uuid": "289f771f-2c9a-4d73-9f3f-8492495a924d",
   "tooth": "github.com/sh-ayu/RadialCommandMod",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "info": {
     "name": "RadialCommandMod",
-    "description": "Hold/toggle radial command & quick-chat wheel with flick selection, submenus, timed macros, per-server auto presets, and an in-game visual GUI editor for Minecraft Bedrock.",
+    "description": "Hold/toggle radial command & quick-chat wheel with flick selection, submenus, timed macros, per-server auto presets, and an in-game visual GUI editor for Minecraft Bedrock on Windows and Android.",
     "avatar_url": "https://raw.githubusercontent.com/sh-ayu/RadialCommandMod/main/assets/icon.png",
     "tags": [
       "platform:levilamina",

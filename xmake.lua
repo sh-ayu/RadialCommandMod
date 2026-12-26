@@ -57,7 +57,7 @@ target("RadialCommandMod")
     add_rules("@levibuildscript/modpacker", {
         modName = "RadialCommandMod",
         modFile = "RadialCommandMod.dll",
-        modVersion = "1.0.5",
+        modVersion = "1.0.6",
         modPlatform = "client"
     })
     add_files("src/core/*.cpp", "src/mod/*.cpp")
