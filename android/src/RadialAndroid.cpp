@@ -2,7 +2,6 @@
 //
 // Threads: touches and settings arrive on the Android UI thread, everything that talks to the game happens in
 // ClientInstance::update and the HUD's tick, which the game runs on one thread. `mMutex` guards the shared state; neither the game nor Java is called while it is held.
-#include "CrashGuard.hpp"
 #include "Fingers.hpp"
 #include "GameLink.hpp"
 #include "LauncherState.hpp"
@@ -76,7 +75,7 @@ public:
         if (mActive) return true;
         mFolder = context.configDir();
         if (!supported()) return false;
-        if (!mPrepared && !prepare(context.javaVm())) return mSkipped;
+        if (!mPrepared && !prepare(context.javaVm())) return false;
         {
             std::scoped_lock lock(mFiles, mMutex);
             loadAtStart();
@@ -109,13 +108,6 @@ private:
 
     // Once per process: finds everything the mod needs.
     bool prepare(JavaVM* vm) {
-        mSkipped = mGuard.tripped(mFolder / "starting.txt");
-        if (mSkipped) {
-            RADIAL_LOG(WARN, "the game ended early last time: staying off for this start");
-            mLauncher.init(vm); // for the language
-            registerNotice();
-            return false;
-        }
         if (!mLauncher.init(vm)) {
             RADIAL_LOG(ERROR, "this launcher version is not supported");
             return false;
@@ -136,10 +128,7 @@ private:
 
     bool stop() {
         std::lock_guard lifecycle(mLifecycle);
-        if (!mActive.exchange(false)) {
-            if (mSkipped) pl::modmenu::unregisterModule(ModuleId);
-            return true;
-        }
+        if (!mActive.exchange(false)) return true;
         mGame.uninstall(updateDetour);
         auto const deadline = nowMs() + 500;
         while (mRunning.load(std::memory_order_acquire) != 0 && nowMs() < deadline) {
@@ -147,7 +136,6 @@ private:
         }
         saveIfDue(nowMs(), true);
         pl::modmenu::unregisterModule(ModuleId);
-        mGuard.clear();
         // An update that takes longer than the wait above may still be running, so what belongs to the game thread is
         // left to it: the next start makes it begin afresh (mStarts).
         std::lock_guard lock(mMutex);
@@ -312,7 +300,7 @@ private:
         pl::modmenu::ModuleInfo info;
         info.moduleId    = ModuleId;
         info.displayName = "RadialCommandMod";
-        info.description = mLauncher.japanese() ? "ボタンを押したまま振って、コマンドやチャットを実行" : "Hold and flick to run commands and chat";
+        info.description = lang() == ResolvedLang::Ja ? "ボタンを押したまま振って、コマンドやチャットを実行" : "Hold and flick to run commands and chat";
         info.defaultEnabled = true;
         info.onToggle       = [this](std::string_view, bool on) {
             mModuleOn = on;
@@ -327,18 +315,6 @@ private:
         if (!pl::modmenu::registerModule(info)) return false;
         publishSchema();
         return true;
-    }
-
-    // Says in the Mod Menu why nothing happens. Nothing else is running then.
-    void registerNotice() {
-        bool const              ja = mLauncher.japanese();
-        pl::modmenu::ModuleInfo info;
-        info.moduleId       = ModuleId;
-        info.displayName    = ja ? "RadialCommandMod（停止中）" : "RadialCommandMod (off)";
-        info.description    = ja ? "前回、開始直後にゲームが終了したため、今回だけ停止しています。ゲームを起動し直すと有効になります。"
-                                 : "The game ended right after the mod started last time, so it is off for this run. Restart the game to use it.";
-        info.defaultEnabled = true;
-        if (!pl::modmenu::registerModule(info)) RADIAL_LOG(WARN, "could not show the notice");
     }
 
     void publishSchema() {
@@ -428,11 +404,6 @@ private:
             mDirty = true;
         }
         void* const player = GameLink::localPlayer(client);
-        if (player && !mSeenWorld) { // the first contact with a world is the moment to watch
-            mSeenWorld = true;
-            mGuard.watch(now);
-        }
-        mGuard.tick(now);
 
         bool const inWorld      = player != nullptr;
         bool const worldChanged = mInWorld.exchange(inWorld, std::memory_order_acq_rel) != inWorld;
@@ -572,10 +543,6 @@ private:
             if (mLines.empty()) return;
             lines.swap(mLines);
         }
-        if (!mSentOnce) { // the first line is the other moment to watch
-            mSentOnce = true;
-            mGuard.watch(nowMs());
-        }
         for (auto const& line : lines) {
             {
                 // Things may have changed while the line was waiting for the HUD.
@@ -698,8 +665,7 @@ private:
     std::filesystem::path mFolder;
     GameLink              mGame;
     LauncherState         mLauncher;
-    CrashGuard            mGuard;
-    bool                  mPrepared = false, mSkipped = false;
+    bool                  mPrepared = false;
     std::atomic_bool      mActive{false}, mModuleOn{true}, mInWorld{false}, mSchemaStale{false};
     std::atomic_uint      mRunning{0}, mStarts{0};
 
@@ -730,7 +696,6 @@ private:
     std::atomic<void*> mClient{nullptr}; // the client of the last update
 
     // game thread only
-    bool                        mSeenWorld = false, mSentOnce = false;
     unsigned                    mSeenStarts = 0;
     int64_t                     mLastProbe = 0, mFastProbeUntil = 0, mLastSchemaCheck = 0;
     std::string                 mPublishedServer;

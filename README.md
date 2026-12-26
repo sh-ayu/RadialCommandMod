@@ -79,9 +79,7 @@ Updating keeps your settings.
 
 A round button appears on the HUD while you are in a world.
 
-![The wheel on Android](https://raw.githubusercontent.com/sh-ayu/RadialCommandMod/main/assets/android-wheel.png)
-
-*Drawn from the mod's own layout, not an in-game screenshot.*
+![The wheel on Android](https://raw.githubusercontent.com/sh-ayu/RadialCommandMod/main/assets/android-wheel.jpg)
 
 | Touch | Action |
 |---|---|
@@ -101,14 +99,13 @@ Everything is in LeviLauncher's Mod Menu under RadialCommandMod:
 - **Look & feel**: sizes, opacity, sensitivity, language, and whether chat may be sent.
 - **Files**: reload `config.json`, or reset it (a dated copy is kept).
 
-Move the button in the Mod Menu's HUD Editor. `config.json` has the same format as on Windows, so you can copy yours into the mod's `config` folder and press **Reload the files**. Keyboard and mouse settings have no effect on Android.
+Move the button in the Mod Menu's HUD Editor. `config.json` has the same format as on Windows, so you can copy yours into the mod's `config` folder and press **Reload the files**. Keyboard and mouse settings have no effect on Android. The language follows the phone; you can set it under **Look & feel**.
 
 A macro is written one step per line: `/command`, a chat message, or `[250] /hub` to wait 250 ms first.
 
 ### Good to know
 
 - Chat and commands go through the game's own chat functions, so chat needs whatever the server or world needs, such as being signed in.
-- If the game ends within seconds of joining a world, the mod stays off for the next start and says so in the Mod Menu. Restart once more to turn it back on.
 - Automatic switching was tested in a local world, not yet on a public server.
 - To remove it, disable or delete it in LeviLauncher and restart the game.
 

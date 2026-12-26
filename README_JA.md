@@ -81,9 +81,7 @@ lip install github.com/sh-ayu/RadialCommandMod
 
 ワールドに入ると、画面に丸いボタンが出ます。
 
-![Android 版のホイール](https://raw.githubusercontent.com/sh-ayu/RadialCommandMod/main/assets/android-wheel.png)
-
-*MOD の描画データから作ったイメージで、ゲーム画面の撮影ではありません。*
+![Android 版のホイール](https://raw.githubusercontent.com/sh-ayu/RadialCommandMod/main/assets/android-wheel.jpg)
 
 | 操作 | 動作 |
 |---|---|
@@ -103,14 +101,13 @@ LeviLauncher の Mod Menu で RadialCommandMod を開きます。
 - **操作・見た目**: 大きさ、濃さ、感度、言語、チャット送信の許可。
 - **ファイル**: `config.json` の読み直しと初期化（今の設定は日時付きで残ります）。
 
-ボタンの場所は、Mod Menu の HUD エディターで動かせます。`config.json` は Windows 版と同じ形式です。PC のファイルを MOD の `config` フォルダーに置き、**設定ファイルを読み直す** を押すと使えます。キーボードとマウスの設定は Android では使いません。
+ボタンの場所は、Mod Menu の HUD エディターで動かせます。`config.json` は Windows 版と同じ形式です。PC のファイルを MOD の `config` フォルダーに置き、**設定ファイルを読み直す** を押すと使えます。キーボードとマウスの設定は Android では使いません。言語は端末に合わせて日本語か英語になり、**操作・見た目** で変えられます。
 
 連続実行は1行に1つずつ書きます。`/` で始まる行はコマンド、それ以外はチャットです。`[250] /hub` のように書くと 250 ミリ秒待ってから実行します。
 
 ### 注意
 
 - 送信にはゲーム本体のチャット機能を使います。サインインなど、サーバーやワールドがチャットに求める条件はそのまま必要です。
-- ワールドに入って数秒以内にゲームが終わると、次の起動では MOD が停止し、Mod Menu に理由が出ます。もう一度起動し直すと有効に戻ります。
 - 自動切り替えは自分のワールドで確認済みです。公開サーバーでは未確認です。
 - 外すときは、LeviLauncher で無効にするか削除して、ゲームを再起動してください。
 

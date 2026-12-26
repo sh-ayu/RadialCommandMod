@@ -1,6 +1,5 @@
 // Host tests for the parts of the Android port that need neither the game nor the launcher.
 // `AndroidLogicTests --dump <folder>` also writes a few screens as JSON for scripts/preview.py.
-#include "CrashGuard.hpp"
 #include "Fingers.hpp"
 #include "GameMemory.hpp"
 #include "SettingsMenu.hpp"
@@ -10,6 +9,7 @@
 #include <nlohmann/json.hpp>
 
 #include <cstdio>
+#include <fstream>
 #include <set>
 
 using namespace radial;
@@ -668,19 +668,56 @@ void testFiles() {
     std::ofstream(folder / "touch.json") << "{\"buttonX\": \"x\", \"buttonSize\": 1e9";
     CHECK(!loadTouchSettings(folder / "touch.json", back) && back == t);
     CHECK(!loadTouchSettings(folder / "missing.json", back) && back == t);
-
-    CrashGuard first;
-    CHECK(!first.tripped(folder / "starting.txt"));
-    first.watch(100);
-    CrashGuard second; // the game died here
-    CHECK(second.tripped(folder / "starting.txt"));
-    CrashGuard third;
-    CHECK(!third.tripped(folder / "starting.txt"));
-    third.watch(100);
-    third.tick(100 + CrashGuard::kWatchMs);
-    CrashGuard fourth;
-    CHECK(!fourth.tripped(folder / "starting.txt"));
     std::filesystem::remove_all(folder);
+}
+
+// Kana and kanji are three-byte UTF-8 sequences that start with E3 to E9.
+bool hasJapanese(std::string_view text) {
+    return std::any_of(text.begin(), text.end(), [](char c) { auto const u = static_cast<unsigned char>(c); return u >= 0xE3 && u <= 0xE9; });
+}
+
+void testEnglish() {
+    CHECK(hasJapanese("閉じる") && !hasJapanese("Close"));
+    RadialConfig   cfg = makeDefaultConfig();
+    TouchSettings  touch;
+    ServerIdentity server;
+    SettingsMenu   menu;
+    auto const     clean = [&] {
+        auto page = nlohmann::json::parse(menu.schema(cfg, touch, server, ResolvedLang::En));
+        for (auto& n : page["nodes"]) {
+            if (n["id"] == "language") n.erase("options"); // languages are listed under their own names
+        }
+        return !hasJapanese(page.dump());
+    };
+    auto const set = [&](char const* key, char const* value) { menu.apply(key, value, cfg, touch, server, ResolvedLang::En); };
+    for (std::size_t p = 0; p < cfg.presets.size(); ++p) {
+        set("preset", std::to_string(p).c_str());
+        for (std::size_t i = 0; i < cfg.presets[p].slots.size(); ++i) {
+            set("slot", std::to_string(i).c_str());
+            CHECK(clean());
+        }
+    }
+    set("preset.add", "true");
+    set("rule.add", "true");
+    set("chat", "false");
+    for (char const* type : {"chat", "client_command", "macro", "submenu", "submenu", "macro", "macro"}) { // with its questions
+        set("slot.type", type);
+        CHECK(clean());
+    }
+    set("file.reset", "true");
+    CHECK(clean());
+
+    Rig r;
+    r.openWithTap();
+    CHECK(r.wheel.isWheelOpen());
+    for (bool const chat : {true, false}) {
+        r.config.allowChat = chat;
+        for (ViewState const state : {ViewState{true, true, false, true}, ViewState{true, false, true, false}}) {
+            for (auto const& p : buildView(r.wheel.buildSnapshot(r.config, r.now), r.layout, r.config, r.touch, state, ResolvedLang::En)) {
+                CHECK(!hasJapanese(p.text));
+            }
+        }
+    }
 }
 
 void dump(std::filesystem::path const& file, Rig& r, bool toast = false) {
@@ -740,6 +777,7 @@ int main(int argc, char** argv) {
     testTapLatches();
     testLatchedOutsideAndHub();
     testFingers();
+    testEnglish();
     testDragOffWheelChoosesNothing();
     testSubmenu();
     testImpatientTapInSubmenu();
