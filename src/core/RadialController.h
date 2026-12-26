@@ -98,6 +98,9 @@ public:
     // Trigger a short status toast.
     void showToast(std::string text, int64_t nowMs, int durationMs = 1800);
 
+    // The text of `action` once its placeholders are filled in. Completes the toast that announced it, if still shown.
+    void announceSent(QueuedAction const& action, std::string const& text);
+
     // Build thread-safe rendering snapshot.
     RadialViewSnapshot buildSnapshot(RadialConfig const& cfg, int64_t nowMs) const;
 
@@ -109,6 +112,11 @@ public:
     bool isPressTracked() const noexcept { return mOpen || mArming; }
     int  activePresetIndex() const noexcept { return mActivePresetIndex; }
     int  hoveredIndex() const noexcept { return mHoveredIndex; }
+    // Indexes of the open submenus, and when the visible menu appeared.
+    std::vector<int> const& submenuPath() const noexcept { return mSubmenuPath; }
+    int64_t openedAtMs() const noexcept { return mOpenedAtMs; }
+    float pointerX() const noexcept { return mPointerX; }
+    float pointerY() const noexcept { return mPointerY; }
     bool isManualOverride() const noexcept { return mManualOverride; }
     ServerIdentity const& currentServer() const noexcept { return mServer; }
     size_t pendingActionCount() const noexcept { return mPendingActions.size(); }
@@ -120,6 +128,7 @@ private:
     void recomputeHover(RadialConfig const& cfg, int64_t nowMs);
     bool executeSlot(RadialSlot const& slot, std::string const& slotKey, RadialConfig const& cfg, int64_t nowMs, ResolvedLang lang);
     bool enterSubmenu(int slotIdx, RadialConfig const& cfg, int64_t nowMs);
+    void closeIfMenuChanged(int previousPreset, std::vector<int> const& previousPath);
     void clampPresetAndPath(RadialConfig const& cfg);
 
     static constexpr size_t kMaxPendingActions      = 32;
@@ -150,6 +159,7 @@ private:
     std::vector<QueuedAction>                mPendingActions;
 
     std::string mToastText;
+    std::string mToastAwaits; // the value with placeholders the toast is about; empty when it is complete
     int64_t     mToastUntilMs = 0;
 };
 

@@ -263,12 +263,21 @@ class JsonParser {
             while (mPos < mSrc.size() && std::isdigit(static_cast<unsigned char>(mSrc[mPos]))) ++mPos;
         }
 
-        // Locale-independent parsing via std::from_chars.
+        // Locale-independent parsing.
         char const* pBegin = mSrc.data() + start;
         char const* pEnd   = mSrc.data() + mPos;
         double      v      = 0.0;
-        auto        res    = std::from_chars(pBegin, pEnd, v);
-        if (res.ec != std::errc{} || res.ptr != pEnd || !std::isfinite(v)) {
+#ifdef __ANDROID__
+        // The NDK's libc++ has no floating-point std::from_chars.
+        std::istringstream in(std::string(pBegin, pEnd));
+        in.imbue(std::locale::classic());
+        in >> v;
+        bool const parsed = !in.fail() && in.peek() == std::char_traits<char>::eof();
+#else
+        auto       res    = std::from_chars(pBegin, pEnd, v);
+        bool const parsed = res.ec == std::errc{} && res.ptr == pEnd;
+#endif
+        if (!parsed || !std::isfinite(v)) {
             mError = "number out of range or non-finite";
             return false;
         }
@@ -1055,6 +1064,7 @@ bool parseConfigJson(std::string_view jsonText, RadialConfig& outConfig, std::st
     if (auto* f = root.find("executeOnRelease"); f && f->isBool()) cfg.executeOnRelease = f->asBool();
     if (auto* f = root.find("executeOnLeftClick"); f && f->isBool()) cfg.executeOnLeftClick = f->asBool();
     if (auto* f = root.find("autoSwitchPreset"); f && f->isBool()) cfg.autoSwitchPreset = f->asBool();
+    if (auto* f = root.find("allowChat"); f && f->isBool()) cfg.allowChat = f->asBool();
     if (auto* f = root.find("showPresetToast"); f && f->isBool()) cfg.showPresetToast = f->asBool();
     if (auto* f = root.find("showNumberHints"); f && f->isBool()) cfg.showNumberHints = f->asBool();
     if (auto* f = root.find("invertWheelScroll"); f && f->isBool()) cfg.invertWheelScroll = f->asBool();
@@ -1130,6 +1140,7 @@ std::string serializeConfigJson(RadialConfig const& cfg) {
     os << "  \"executeOnRelease\": " << (cfg.executeOnRelease ? "true" : "false") << ",\n";
     os << "  \"executeOnLeftClick\": " << (cfg.executeOnLeftClick ? "true" : "false") << ",\n";
     os << "  \"autoSwitchPreset\": " << (cfg.autoSwitchPreset ? "true" : "false") << ",\n";
+    os << "  \"allowChat\": " << (cfg.allowChat ? "true" : "false") << ",\n";
     os << "  \"showPresetToast\": " << (cfg.showPresetToast ? "true" : "false") << ",\n";
     os << "  \"showNumberHints\": " << (cfg.showNumberHints ? "true" : "false") << ",\n";
     os << "  \"invertWheelScroll\": " << (cfg.invertWheelScroll ? "true" : "false") << ",\n";

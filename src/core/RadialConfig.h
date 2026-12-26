@@ -121,6 +121,7 @@ struct RadialConfig {
     bool           executeOnRelease    = true;    // Execute selected slot when releasing activation key (Hold mode)
     bool           executeOnLeftClick  = true;    // Execute/enter selected slot on left click while wheel is open
     bool           autoSwitchPreset    = true;    // Automatically switch preset on server/world join
+    bool           allowChat           = true;    // Let Chat slots and macro steps send messages
     bool           showPresetToast     = true;    // Show brief toast when preset changes or command runs
     bool           showNumberHints     = true;    // Show 1..9 preset switcher hints
     bool           invertWheelScroll   = false;   // Invert mouse wheel direction for preset switching

@@ -2,6 +2,18 @@
 
 All notable changes to **RadialCommandMod** are documented in this file.
 
+## [1.0.5] - 2026-12-26
+
+### Added
+
+- **Android version** for LeviLauncher (Minecraft 1.26.71.1, arm64): an on-screen button opens the same wheel by touch, and everything is edited in the Mod Menu. It reads the same `config.json` as the Windows version.
+- **Allow sending chat** (`allowChat`, on by default): turn it off in the editor's settings so that no slot can send a chat message by accident. Chat slots are dimmed while it is off.
+
+### Fixed
+
+- **No wrong command when presets switch**: If the server was recognized and the preset switched while a slot was being chosen, releasing the key ran whatever was in the same place of the new preset. The wheel now closes without running anything. The same applies when changed settings replace the visible menu.
+- **Toast shows the real text**: Placeholders such as `{x} {y} {z}` are filled in before they are shown.
+
 ## [1.0.4] - 2026-12-14
 
 ### Fixed

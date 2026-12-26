@@ -693,11 +693,108 @@ int testEditorModelFullWorkflow() {
 
 } // namespace
 
+// The server may be recognized while a slot is being chosen. The slot that takes its place must not run.
+int testPresetSwitchWhileChoosing() {
+    RadialConfig cfg = makeDefaultConfig();
+    ServerIdentity unknown;
+    unknown.inWorld = true;
+    unknown.isLocal = false;
+    unknown.host    = "play.example.net";
+    ServerIdentity hive = unknown;
+    hive.host           = "geo.hivebedrock.network";
+
+    for (auto mode : {ActivationMode::Hold, ActivationMode::Toggle}) {
+        cfg.activationMode = mode;
+        RadialController ctrl;
+        ctrl.setConfig(cfg, 1000);
+        ctrl.updateServerIdentity(unknown, cfg, 1000);
+        ctrl.onActivationDown(cfg, 2000);
+        ctrl.onMouseDelta(200.0f, 0.0f, cfg, 2200);
+        CHECK(ctrl.isWheelOpen() && ctrl.hoveredIndex() == 2);
+        CHECK(ctrl.updateServerIdentity(hive, cfg, 2300));
+        CHECK(!ctrl.isWheelOpen() && ctrl.hoveredIndex() == -1);
+        CHECK(!ctrl.onActivationUp(cfg, 2400));
+        CHECK(!ctrl.onLeftClick(cfg, 2400));
+        CHECK(ctrl.pollDueActions(5000).empty());
+        // The next press works, with the new preset.
+        ctrl.onActivationDown(cfg, 6000);
+        CHECK(ctrl.isWheelOpen() && ctrl.activePresetIndex() == findPresetIndex(cfg, "hive"));
+        ctrl.cancelWheel();
+    }
+
+    // The same preset stays open; a submenu that is closed by the switch does not leave its choice behind.
+    cfg.activationMode = ActivationMode::Hold;
+    RadialController ctrl;
+    ctrl.setConfig(cfg, 1000);
+    ctrl.updateServerIdentity(unknown, cfg, 1000);
+    ctrl.onActivationDown(cfg, 2000);
+    ctrl.onMouseDelta(200.0f, 0.0f, cfg, 2200);
+    ServerIdentity other = unknown;
+    other.host           = "lobby.example.net";
+    ctrl.updateServerIdentity(other, cfg, 2300);
+    CHECK(ctrl.isWheelOpen() && ctrl.hoveredIndex() == 2);
+    ctrl.cancelWheel();
+    ctrl.onActivationDown(cfg, 3000);
+    ctrl.onMouseDelta(100.0f, -100.0f, cfg, 3200);
+    ctrl.update(cfg, 3200 + cfg.submenuHoverMs);
+    ctrl.onMouseDelta(0.0f, -200.0f, cfg, 4000);
+    CHECK(ctrl.buildSnapshot(cfg, 4000).inSubmenu && ctrl.hoveredIndex() == 0);
+    ctrl.updateServerIdentity(unknown, cfg, 4100);
+    ctrl.onActivationUp(cfg, 4200);
+    CHECK(ctrl.pollDueActions(9000).empty());
+    return 0;
+}
+
+// The toast shows what was sent, not the placeholders.
+int testToastShowsFilledInText() {
+    RadialConfig     cfg = makeDefaultConfig();
+    RadialController ctrl;
+    ctrl.setConfig(cfg, 1000);
+    auto const toast = [&](int64_t now) {
+        auto const s = ctrl.buildSnapshot(cfg, now);
+        return s.toast ? s.toast->text : std::string{};
+    };
+    RadialSlot const share{"Share XYZ", "Chat", ActionType::Chat, "XYZ: {x} {y} {z}", ""};
+    CHECK(ctrl.enqueueSlotForTest(share, cfg, 2000));
+    CHECK(toast(2000) == "Share XYZ");
+    auto const due = ctrl.pollDueActions(2000);
+    CHECK(due.size() == 1);
+    ctrl.announceSent(due[0], "XYZ: 1 64 -3");
+    CHECK(toast(2001) == "Share XYZ -> XYZ: 1 64 -3");
+    ctrl.announceSent(due[0], "again");
+    CHECK(toast(2002) == "Share XYZ -> XYZ: 1 64 -3");
+    // Another message that came up meanwhile stays.
+    CHECK(ctrl.enqueueSlotForTest(share, cfg, 4000));
+    ctrl.showToast("Saved", 4001);
+    ctrl.announceSent(ctrl.pollDueActions(4002)[0], "XYZ: 1 64 -3");
+    CHECK(toast(4003) == "Saved");
+    // Without placeholders everything is known at once.
+    CHECK(ctrl.enqueueSlotForTest(RadialSlot{"Hub", "", ActionType::Command, "/hub", ""}, cfg, 6000));
+    CHECK(toast(6000) == "Hub -> /hub");
+    return 0;
+}
+
+int testAllowChatSetting() {
+    CHECK(makeDefaultConfig().allowChat);
+    RadialConfig cfg;
+    CHECK(parseConfigJson(R"({"version": 1})", cfg) && cfg.allowChat); // files written before the setting existed
+    cfg = makeDefaultConfig();
+    cfg.allowChat = false;
+    RadialConfig back;
+    CHECK(parseConfigJson(serializeConfigJson(cfg), back) && !back.allowChat);
+    CHECK(std::string(tr(ResolvedLang::En, "ed.set.en_chat")) == "Allow sending chat");
+    CHECK(std::string(tr(ResolvedLang::En, "hud.toast.chat_off")) == "Sending chat is off");
+    return 0;
+}
+
 int main() {
     if (testLocalizationAndUtf8Safety() != 0) return 1;
     if (testConfigJsoncRobustnessAndSampleSmoke() != 0) return 1;
     if (testServerMatchingAndPlaceholders() != 0) return 1;
     if (testRadialControllerAdvanced() != 0) return 1;
+    if (testPresetSwitchWhileChoosing() != 0) return 1;
+    if (testAllowChatSetting() != 0) return 1;
+    if (testToastShowsFilledInText() != 0) return 1;
     if (testGeometryRasterizer() != 0) return 1;
     if (testEditorModelFullWorkflow() != 0) return 1;
 

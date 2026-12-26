@@ -537,13 +537,14 @@ void RadialRenderer::renderWheel(
 
             float lineH  = 9.0f * labelScale;
             float subH   = 8.5f * subScale;
-            mce::Color tc = (hw > 0.35f) ? kWhite : mce::Color(226, 232, 240);
+            bool const off = slot.type == ActionType::Chat && !cfg.allowChat;
+            mce::Color tc  = off ? mce::Color(100, 116, 139) : (hw > 0.35f) ? kWhite : mce::Color(226, 232, 240);
 
             if (!subLbl.empty() && count <= 10 && (outerR - innerR) >= 34.0f) {
                 float totalH = lineH + subH + 1.0f;
                 float topY   = pt.y - totalH * 0.5f;
                 drawText(ctx, font, {pt.x - boxW * 0.5f, topY, pt.x + boxW * 0.5f, topY + lineH}, originX, originY, mainLbl, tc, alpha, labelScale);
-                drawText(ctx, font, {pt.x - boxW * 0.5f, topY + lineH + 1.0f, pt.x + boxW * 0.5f, topY + totalH}, originX, originY, subLbl, hw > 0.35f ? slotAccentColor(slot) : kMuted, 0.90f * alpha, subScale);
+                drawText(ctx, font, {pt.x - boxW * 0.5f, topY + lineH + 1.0f, pt.x + boxW * 0.5f, topY + totalH}, originX, originY, subLbl, off ? tc : hw > 0.35f ? slotAccentColor(slot) : kMuted, 0.90f * alpha, subScale);
             } else {
                 drawText(ctx, font, {pt.x - boxW * 0.5f, pt.y - lineH * 0.5f, pt.x + boxW * 0.5f, pt.y + lineH * 0.5f}, originX, originY, mainLbl, tc, alpha, labelScale);
             }

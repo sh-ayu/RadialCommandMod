@@ -854,6 +854,7 @@ EditorLayout EditorModel::buildLayout(float screenW, float screenH) const {
             {"exec_release", "ed.set.en_release",  mDraft.executeOnRelease},
             {"exec_click",   "ed.set.en_click",    mDraft.executeOnLeftClick},
             {"auto_switch",  "ed.set.en_auto",     mDraft.autoSwitchPreset},
+            {"allow_chat",   "ed.set.en_chat",     mDraft.allowChat},
             {"toast",        "ed.set.en_toast",    mDraft.showPresetToast},
             {"num_hints",    "ed.set.en_hints",    mDraft.showNumberHints},
             {"inv_wheel",    "ed.set.en_invwheel", mDraft.invertWheelScroll},
@@ -957,6 +958,7 @@ void EditorModel::applyToggle(std::string_view id) {
     else if (id == "exec_release") mDraft.executeOnRelease = !mDraft.executeOnRelease;
     else if (id == "exec_click") mDraft.executeOnLeftClick = !mDraft.executeOnLeftClick;
     else if (id == "auto_switch") mDraft.autoSwitchPreset = !mDraft.autoSwitchPreset;
+    else if (id == "allow_chat") mDraft.allowChat = !mDraft.allowChat;
     else if (id == "toast") mDraft.showPresetToast = !mDraft.showPresetToast;
     else if (id == "num_hints") mDraft.showNumberHints = !mDraft.showNumberHints;
     else if (id == "inv_wheel") mDraft.invertWheelScroll = !mDraft.invertWheelScroll;

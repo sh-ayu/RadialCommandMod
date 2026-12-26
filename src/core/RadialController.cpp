@@ -43,7 +43,15 @@ bool isBlankString(std::string_view sv) noexcept {
 
 RadialController::RadialController() = default;
 
+// The slots under the pointer were replaced (preset switched, submenu gone). Letting go now would run whatever took
+// the chosen slot's place, so the wheel closes without running anything.
+void RadialController::closeIfMenuChanged(int previousPreset, std::vector<int> const& previousPath) {
+    if (mOpen && (previousPreset != mActivePresetIndex || previousPath != mSubmenuPath)) cancelWheel();
+}
+
 void RadialController::setConfig(RadialConfig const& cfg, int64_t nowMs) {
+    int const              previousPreset = mActivePresetIndex;
+    std::vector<int> const previousPath   = mSubmenuPath;
     clampPresetAndPath(cfg);
     if (cfg.autoSwitchPreset && !mManualOverride && mServer.inWorld) {
         auto match               = matchPresetForServer(cfg, mServer);
@@ -51,6 +59,7 @@ void RadialController::setConfig(RadialConfig const& cfg, int64_t nowMs) {
         mLastAutoMatchedPresetId = match.matchedPresetId;
         mSubmenuPath.clear();
     }
+    closeIfMenuChanged(previousPreset, previousPath);
     if (mOpen) {
         recomputeHover(cfg, nowMs);
     }
@@ -81,8 +90,12 @@ bool RadialController::updateServerIdentity(
         return changed;
     }
 
+    int const              previousPreset = mActivePresetIndex;
+    std::vector<int> const previousPath   = mSubmenuPath;
+
     if (!cfg.autoSwitchPreset) {
         clampPresetAndPath(cfg);
+        closeIfMenuChanged(previousPreset, previousPath);
         return false;
     }
 
@@ -104,6 +117,7 @@ bool RadialController::updateServerIdentity(
     bool changed       = (next != mActivePresetIndex);
     mActivePresetIndex = next;
     clampPresetAndPath(cfg);
+    closeIfMenuChanged(previousPreset, previousPath);
 
     if (cfg.showPresetToast && !cfg.presets.empty() && (!wasInWorld || changed)) {
         auto const& preset = cfg.presets[static_cast<size_t>(mActivePresetIndex)];
@@ -388,7 +402,14 @@ void RadialController::clearPendingActions() {
 
 void RadialController::showToast(std::string text, int64_t nowMs, int durationMs) {
     mToastText    = std::move(text);
+    mToastAwaits.clear();
     mToastUntilMs = nowMs + std::max(300, durationMs);
+}
+
+void RadialController::announceSent(QueuedAction const& action, std::string const& text) {
+    if (mToastAwaits.empty() || mToastAwaits != action.value || mToastText != action.sourceLabel) return;
+    mToastText += " -> " + text;
+    mToastAwaits.clear();
 }
 
 RadialViewSnapshot RadialController::buildSnapshot(RadialConfig const& cfg, int64_t nowMs) const {
@@ -571,7 +592,13 @@ bool RadialController::executeSlot(
     mLastGlobalExecMs        = nowMs;
     mSlotLastExecMs[slotKey] = nowMs;
     if (cfg.showPresetToast) {
-        showToast(slot.label + " -> " + slot.value, nowMs, 1300);
+        // "{x}" means nothing to the player: announceSent() adds the text when it is known.
+        if (slot.value.find('{') == std::string::npos) {
+            showToast(slot.label + " -> " + slot.value, nowMs, 1300);
+        } else {
+            showToast(slot.label, nowMs, 1300);
+            mToastAwaits = slot.value;
+        }
     }
     return true;
 }

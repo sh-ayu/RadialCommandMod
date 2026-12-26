@@ -625,6 +625,14 @@ void RadialMod::dispatchAction(ClientInstance& client, QueuedAction const& act) 
         }
 
         std::string expanded = expandPlaceholders(act.value, pctx);
+        {
+            std::lock_guard lock(mMutex);
+            if (act.type == ActionType::Chat && !mConfig.allowChat) {
+                mController.showToast(tr(currentLangLocked(), "hud.toast.chat_off"), steadyNowMs());
+                return;
+            }
+            mController.announceSent(act, expanded);
+        }
 
         // Built-in /rc commands execute cleanly without network roundtrip.
         if ((act.type == ActionType::ClientCommand || act.type == ActionType::Command)

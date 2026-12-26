@@ -17,6 +17,7 @@
   "executeOnRelease": true,
   "executeOnLeftClick": true,
   "autoSwitchPreset": true,
+  "allowChat": true,
   "showPresetToast": true,
   "showNumberHints": true,
   "invertWheelScroll": false,

@@ -2,14 +2,19 @@
 
 [English README is here (README.md)](README.md)
 
-Minecraft Bedrock（統合版 / Windows x64）向けの **LeviLamina クライアント MOD** です。  
-キーを長押し（またはトグル）して画面中央に円形メニューを開き、**マウスをクイッと振るだけで `/hub`・定型チャット・よく使うコマンド・連続マクロを即実行**できます。接続先サーバーごとのプリセット自動切り替えと、**ゲーム内で円形プレビューをクリックしながら編集できるビジュアル GUI エディタ**を備えています。
+Minecraft Bedrock（統合版）の **Windows** と **Android** で使える、円形メニューの MOD です。  
+メニューを開いて**クイッと振って離すだけで、`/hub`・定型チャット・よく使うコマンド・連続マクロを実行**できます。接続先に合わせたプリセットの自動切り替え、サブメニュー、ゲーム内での編集に対応しています。
 
-> **対応・検証状況**: **LeviLamina 26.60.8**（Minecraft Bedrock **1.26.60.5** / Windows x64）向けにビルドされています。コアロジックのスタンドアロン単体テスト（`radial_tests`）および LeviLauncher 実機環境での動作確認済みです。
+| 環境 | ダウンロード | Minecraft | 必要なもの |
+|---|---|---|---|
+| Windows x64 | `RadialCommandMod-client-windows-x64.zip` | 1.26.60.5 | LeviLamina 26.60.x（26.60.8 向けにビルド） |
+| Android arm64 | `RadialCommandMod-android-arm64.mcmod` | 1.26.71.1 のみ | LeviLauncher 1.7.8 |
+
+どちらも [Releases](https://github.com/sh-ayu/RadialCommandMod/releases) にあります。以下は主に Windows 版の説明です。スマホ版は **[Android 版](#android-版)** を見てください。
 
 ---
 
-## 主な機能
+## 主な機能（Windows 版）
 
 - **視点完全ロックの相対フリック円形メニュー（Hold / Toggle 両対応）**
   - デフォルト `Alt` キー（`Tab` / `R` / `V` / `G` / `CapsLock` / `Mouse4` / `Mouse5` / `MouseMiddle` 等へ変更可）で瞬時に展開。
@@ -35,7 +40,7 @@ Minecraft Bedrock（統合版 / Windows x64）向けの **LeviLamina クライ�
 
 ---
 
-## 導入方法
+## 導入方法（Windows 版）
 
 ### 1. `lip` を使う場合（推奨）
 
@@ -63,7 +68,55 @@ lip install github.com/sh-ayu/RadialCommandMod
 
 ---
 
-## 操作方法
+## Android 版
+
+### 導入
+
+1. `RadialCommandMod-android-arm64.mcmod` をダウンロードし、LeviLauncher で MOD としてインポートします。
+2. RadialCommandMod を有効にして、Minecraft **1.26.71.1** を起動します。ほかのバージョンでは自動で停止します。
+
+更新しても設定は残ります。
+
+### 使い方
+
+ワールドに入ると、画面に丸いボタンが出ます。
+
+![Android 版のホイール](https://raw.githubusercontent.com/sh-ayu/RadialCommandMod/main/assets/android-wheel.png)
+
+*MOD の描画データから作ったイメージで、ゲーム画面の撮影ではありません。*
+
+| 操作 | 動作 |
+|---|---|
+| ボタンを押したまま振って離す | 振った方向の項目を実行 |
+| 中央に戻して離す | キャンセル |
+| ボタンを短くタップ | 開いたままにする。項目をタップすると実行 |
+| 開いている間の `<` / `>` | プリセットを手動で切り替え |
+
+開いている間も、ほかの指で移動や視点操作を続けられます。
+
+### 設定
+
+LeviLauncher の Mod Menu で RadialCommandMod を開きます。
+
+- **項目**: 表示名、種類、コマンドを編集します。ここでのプリセット選択は編集対象を選ぶだけです。実際に使うには **ホイールをこのプリセットに切り替える** を押します。
+- **サーバー**: どこでどのプリセットを使うかを決めます。**今の接続先でこのプリセットを使う** で、今いるサーバーやワールドを登録できます。
+- **操作・見た目**: 大きさ、濃さ、感度、言語、チャット送信の許可。
+- **ファイル**: `config.json` の読み直しと初期化（今の設定は日時付きで残ります）。
+
+ボタンの場所は、Mod Menu の HUD エディターで動かせます。`config.json` は Windows 版と同じ形式です。PC のファイルを MOD の `config` フォルダーに置き、**設定ファイルを読み直す** を押すと使えます。キーボードとマウスの設定は Android では使いません。
+
+連続実行は1行に1つずつ書きます。`/` で始まる行はコマンド、それ以外はチャットです。`[250] /hub` のように書くと 250 ミリ秒待ってから実行します。
+
+### 注意
+
+- 送信にはゲーム本体のチャット機能を使います。サインインなど、サーバーやワールドがチャットに求める条件はそのまま必要です。
+- ワールドに入って数秒以内にゲームが終わると、次の起動では MOD が停止し、Mod Menu に理由が出ます。もう一度起動し直すと有効に戻ります。
+- 自動切り替えは自分のワールドで確認済みです。公開サーバーでは未確認です。
+- 外すときは、LeviLauncher で無効にするか削除して、ゲームを再起動してください。
+
+---
+
+## 操作方法（Windows 版）
 
 | 操作 | 動作 |
 |---|---|
@@ -77,7 +130,7 @@ lip install github.com/sh-ayu/RadialCommandMod
 
 ---
 
-## クライアントコマンド（`/rc`）
+## クライアントコマンド（`/rc`、Windows 版）
 
 | コマンド | 説明 |
 |---|---|
@@ -123,6 +176,7 @@ JSON / JSONC（`//` 行コメント、`/* ... */` ブロックコメント、末
 | `executeOnRelease` | `true` | `true` / `false` | Hold モードでキー離し時に実行 |
 | `executeOnLeftClick` | `true` | `true` / `false` | ホイール表示中の左クリックで実行/展開 |
 | `autoSwitchPreset` | `true` | `true` / `false` | 接続先サーバーごとの自動プリセット切替 |
+| `allowChat` | `true` | `true` / `false` | チャット項目と、マクロ内のチャットの送信を許可 |
 | `showPresetToast` | `true` | `true` / `false` | 切替・実行時の上部トースト表示 |
 | `showNumberHints` | `true` | `true` / `false` | `1`〜`9` プリセット切替ヒントの表示 |
 | `invertWheelScroll` | `false` | `true` / `false` | マウスホイール切替方向の反転 |
@@ -142,7 +196,7 @@ JSON / JSONC（`//` 行コメント、`/* ... */` ブロックコメント、末
 
 ---
 
-## 安全性・マルチサーバーでの動作
+## 安全性・マルチサーバーでの動作（Windows 版）
 
 - 本 MOD は純粋なクライアントサイド利便性ツールです。
 - ユーザーが明示的にホイール操作を行ったタイミングでのみ、通常のチャット画面から送信するのと同じ標準パケット（`TextPacket` / `CommandRequestPacket`）を 1 回送信します。認証バイパスやゲームデータ改ざんは一切行いません。
@@ -150,7 +204,7 @@ JSON / JSONC（`//` 行コメント、`/* ... */` ブロックコメント、末
 
 ---
 
-## トラブルシューティング・既知の制限
+## トラブルシューティング・既知の制限（Windows 版）
 
 - **日本語を GUI エディタで入力したい**: オーバーレイ入力欄は OS の IME 変換ウィンドウを直接出さないため、メモ帳やチャット欄で入力した日本語を **`Ctrl+V` で貼り付け**てください（英数字および JIS 記号 `:`, `@`, `_`, `/`, `*` 等は直接入力に対応）。
 - **他 MOD とキーが競合する**: `F12` でエディタを開き `3. 設定` タブ、または `/rc bind <key>`・`/rc editorkey <key|None>` で即座に変更できます。
@@ -160,7 +214,7 @@ JSON / JSONC（`//` 行コメント、`/* ... */` ブロックコメント、末
 
 ## ソースからのビルド手順
 
-Windows x64、Visual Studio Build Tools、LLVM (`clang-cl`)、[xmake](https://xmake.io/) 3.0 以上が必要です。
+Windows 版には Windows x64、Visual Studio Build Tools、LLVM (`clang-cl`)、[xmake](https://xmake.io/) 3.0 以上が必要です。
 
 ```bat
 :: 1. スタンドアロン単体テスト（LeviLamina 不要）
@@ -176,6 +230,8 @@ xmake build RadialCommandMod
 powershell -ExecutionPolicy Bypass -File scripts/package.ps1
 ```
 
+Android 版には、ほかに Python と Android NDK r28c が必要です。Git Bash で `cd android && sh scripts/build.sh` を実行するとテストとビルドを行い、`android/build/android/arm64-v8a/release/` に `RadialCommandMod.mcmod` ができます。開発メモは [android/NOTES.md](android/NOTES.md) にあります。
+
 ## ライセンス
 
-[MIT License](LICENSE)
+[MIT License](LICENSE)。Android 版の第三者ライセンスは [android/THIRD_PARTY_NOTICES.md](android/THIRD_PARTY_NOTICES.md) にあります。

@@ -183,6 +183,8 @@ constexpr StrPair kDict[] = {
     {"ed.set.en_toast",         "切替トースト通知",          "Preset Switch Toast"},
     {"ed.set.en_hints",         "1-9 切替ヒント表示",        "Show 1-9 Hints"},
     {"ed.set.en_invwheel",      "ホイール切替方向を反転",    "Invert Wheel Scroll"},
+    {"ed.set.en_chat", "チャット送信を許可", "Allow sending chat"},
+    {"hud.toast.chat_off", "チャットの送信はオフです", "Sending chat is off"},
     {"ed.set.page_prev",        "◀ 前へ",                    "< Prev"},
     {"ed.set.page_next",        "次へ ▶",                    "Next >"},
     {"ed.set.tog_next",         "次ページ ",                 "More "},
