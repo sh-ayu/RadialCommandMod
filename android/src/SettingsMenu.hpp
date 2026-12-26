@@ -13,6 +13,10 @@ namespace radial::android {
 
 class SettingsMenu {
 public:
+    // The hint of this page's text fields: characters without width, by which LauncherState::tendFields knows them.
+    static constexpr char16_t         kFieldMark[]   = u"\u2060\u200B\u2060\u200B";
+    static constexpr std::string_view kFieldMarkUtf8 = "\xE2\x81\xA0\xE2\x80\x8B\xE2\x81\xA0\xE2\x80\x8B";
+
     enum class Result {
         Ignored,
         Value,      // a value changed; the page already shows it. Do not replace the schema: the user may be typing

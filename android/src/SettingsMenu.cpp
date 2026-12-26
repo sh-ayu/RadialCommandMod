@@ -138,6 +138,7 @@ public:
     void text(char const* key, std::string title, std::string const& value, int maxLength, std::string description = {}) {
         auto& n            = node("multiline_text", key, std::move(title), std::move(description));
         n["current_value"] = value;
+        n["placeholder"]   = SettingsMenu::kFieldMarkUtf8;
         n["max_length"]    = maxLength + 1; // room for the line break that Enter adds
     }
     Json& choice(char const* key, std::string title, std::string value, char const* style, Json options) {

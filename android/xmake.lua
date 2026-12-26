@@ -22,7 +22,7 @@ if is_plat("android") then
         add_files("src/*.cpp", "../src/core/*.cpp")
         add_includedirs("src", "../src")
         add_packages("preloader", "fmt", "nlohmann_json")
-        add_links("log", "dl")
+        add_links("log", "dl", "android")
         add_cxxflags("-Wall", "-Wextra", "-fexceptions")
         add_shflags("-Wl,-z,max-page-size=16384", "-Wl,--no-undefined")
         add_shflags("-Wl,-z,nodelete", {force = true})

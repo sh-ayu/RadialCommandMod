@@ -23,6 +23,11 @@ public:
     bool overlayVisible() const;
     // Sends the game a touch event of its own. False when it did not get there. Android UI thread.
     [[nodiscard]] bool touchGame(GameTouch const& touch) const;
+    // Has the UI thread look after the settings page's text fields. LeviLauncher 1.7.8 does not say what the keyboard's
+    // "Done" does in them, so Android turns it into Enter and looks for the next field: the keyboard stays open, or the
+    // launcher crashes ("focus search returned a view that wasn't able to take focus!"). Here Done closes the keyboard.
+    // New fields appear whenever the page is built or scrolled, so this has to be called again and again. Any thread.
+    void tendFields() const noexcept;
     bool japanese() const noexcept { return mJapanese; }
 
 private:
@@ -44,6 +49,18 @@ private:
     jclass    mActivityClass = nullptr, mEvent = nullptr, mProperties = nullptr, mCoords = nullptr;
     jmethodID mDispatch = nullptr, mObtain = nullptr, mRecycle = nullptr, mNewProperties = nullptr, mNewCoords = nullptr;
     jfieldID  mId = nullptr, mTool = nullptr, mX = nullptr, mY = nullptr, mPressure = nullptr, mSize = nullptr;
+
+    // For tendFields(); all set or mWake is -1.
+    static int onWake(int fd, int events, void* self);
+    void       initFields(JNIEnv* env);
+    int        tendFieldsNow() const;
+    int        tendFieldsIn(JNIEnv* env, jobject view, int depth) const;
+
+    int       mWake = -1; // eventfd in the UI thread's looper
+    jfieldID  mMenuOverlay = nullptr, mMenuView = nullptr;
+    jclass    mGroup = nullptr, mEdit = nullptr, mView = nullptr;
+    jmethodID mChildCount = nullptr, mChildAt = nullptr, mHint = nullptr, mGetIme = nullptr, mSetIme = nullptr;
+    jmethodID mSetId = nullptr, mNewId = nullptr, mSetDown = nullptr, mSetForward = nullptr, mToString = nullptr;
 
     bool      mJapanese = false;
 };

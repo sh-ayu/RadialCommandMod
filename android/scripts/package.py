@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-ALLOWED = {"liblog.so", "libdl.so", "libc.so", "libm.so", "libpreloader.so"}
+ALLOWED = {"libandroid.so", "liblog.so", "libdl.so", "libc.so", "libm.so", "libpreloader.so"}
 
 root = Path(__file__).resolve().parents[1]
 lib = Path(sys.argv[1]).resolve()

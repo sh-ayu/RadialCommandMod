@@ -497,6 +497,7 @@ void testMenu() {
     int        fields = 0;
     for (auto const& n : page["nodes"]) {
         if (n["type"] != "multiline_text" && n["type"] != "text") continue;
+        CHECK(n["placeholder"].get<std::string>() == SettingsMenu::kFieldMarkUtf8 && valid());
         auto const key   = n["key"].get<std::string>();
         auto const typed = n["current_value"].get<std::string>() + "\n";
         CHECK(set("file.reset", "true") == Result::Structure); // also while a question is open

@@ -450,6 +450,10 @@ private:
 
         draw(now);
         saveIfDue(now, false);
+        if (now - mLastFieldCare >= 100) {
+            mLastFieldCare = now;
+            mLauncher.tendFields();
+        }
         // Replacing the page takes the field away that is typed in, so this waits until the menu is known to be closed.
         if (mSchemaStale.load(std::memory_order_acquire) && now - mLastSchemaCheck >= 1000) {
             mLastSchemaCheck = now;
@@ -697,7 +701,7 @@ private:
 
     // game thread only
     unsigned                    mSeenStarts = 0;
-    int64_t                     mLastProbe = 0, mFastProbeUntil = 0, mLastSchemaCheck = 0;
+    int64_t                     mLastProbe = 0, mFastProbeUntil = 0, mLastSchemaCheck = 0, mLastFieldCare = 0;
     std::string                 mPublishedServer;
     int                         mPublishedPreset = -1;
     pl::modmenu::HudSurfaceSize mSurface{};
