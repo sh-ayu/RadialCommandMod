@@ -2,7 +2,7 @@
 
 All notable changes to **RadialCommandMod** are documented in this file.
 
-## [1.0.5] - 2026-12-26
+## [1.0.5] - 2026-12-27
 
 ### Added
 
