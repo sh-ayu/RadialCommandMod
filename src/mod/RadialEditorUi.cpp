@@ -2,6 +2,7 @@
 
 #include "core/RadialGeometry.h"
 #include "mod/RadialRenderer.h"
+#include "mod/LLCompat.h"
 
 #include <algorithm>
 #include <cmath>
@@ -27,6 +28,8 @@
 #include <mc/deps/core/math/Color.h>
 #include <mc/deps/input/MouseAction.h>
 #include <mc/deps/input/RectangleArea.h>
+
+using llcompat::raw;
 
 namespace radial {
 namespace {
@@ -203,7 +206,7 @@ mce::Color slotColor(RadialSlot const& s) noexcept {
 
 Font* getFont(MinecraftUIRenderContext& ctx) noexcept {
     try {
-        return ctx.mDebugTextFontHandle.get().mDefaultFont.get();
+        return raw(ctx.mDebugTextFontHandle).mDefaultFont.get();
     } catch (...) {
         return nullptr;
     }

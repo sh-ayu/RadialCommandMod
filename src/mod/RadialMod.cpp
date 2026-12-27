@@ -2,6 +2,7 @@
 
 #include "mod/RadialCommands.h"
 #include "mod/RadialRenderer.h"
+#include "mod/LLCompat.h"
 
 #include <algorithm>
 #include <cctype>
@@ -55,6 +56,8 @@
 #include <mc/server/commands/PlayerCommandOrigin.h>
 #include <mc/world/level/Level.h>
 #include <mc/world/level/storage/LevelData.h>
+
+using llcompat::raw;
 
 namespace radial {
 namespace {
@@ -391,15 +394,15 @@ ServerIdentity RadialMod::probeServerIdentity(ClientInstance& client) noexcept {
 
         if (auto connOpt = client.getGameConnectionInfo(); connOpt.has_value()) {
             auto const& conn     = *connOpt;
-            auto const  normHost = normalizeHostEndpoint(conn.mUnresolvedUrl.get());
-            auto const  normIp   = normalizeHostEndpoint(conn.mHostIpAddress.get());
+            auto const  normHost = normalizeHostEndpoint(raw(conn.mUnresolvedUrl));
+            auto const  normIp   = normalizeHostEndpoint(raw(conn.mHostIpAddress));
             id.host              = normHost.host;
             id.ip                = normIp.host;
             id.port              = conn.mPort;
             if (id.port <= 0) {
                 id.port = (normHost.port > 0) ? normHost.port : normIp.port;
             }
-            id.serverName = conn.mExternalServerName.get();
+            id.serverName = raw(conn.mExternalServerName);
 
             bool typeLocal    = (conn.mType == Social::ConnectionType::Local);
             bool loopbackOnly = (id.host.empty() || isLoopbackHost(id.host))
@@ -421,7 +424,7 @@ ServerIdentity RadialMod::probeServerIdentity(ClientInstance& client) noexcept {
 
         if (auto* level = client.getLevel()) {
             try {
-                id.worldName = level->getLevelData().mLevelName.get();
+                id.worldName = raw(level->getLevelData().mLevelName);
             } catch (...) {
             }
         }
@@ -610,7 +613,7 @@ void RadialMod::dispatchAction(ClientInstance& client, QueuedAction const& act) 
 
         // Build placeholder context from live player/server state.
         PlaceholderContext pctx;
-        pctx.playerName = player->mName.get();
+        pctx.playerName = raw(player->mName);
         if (pctx.playerName.empty()) pctx.playerName = player->getNameTag();
         {
             auto const& pos = player->getPosition();

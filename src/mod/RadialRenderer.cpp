@@ -1,6 +1,7 @@
 #include "mod/RadialRenderer.h"
 
 #include "core/RadialGeometry.h"
+#include "mod/LLCompat.h"
 
 #include <algorithm>
 #include <array>
@@ -27,6 +28,8 @@
 #include <mc/deps/minecraft_renderer/renderer/MaterialPtr.h>
 #include <mc/deps/minecraft_renderer/resources/OffscreenCaptureDescription.h>
 #include <mc/deps/renderer/ShaderColor.h>
+
+using llcompat::raw;
 
 namespace radial {
 namespace {
@@ -85,7 +88,7 @@ RectangleArea toArea(geom::RectF const& r, float ox, float oy) noexcept {
 
 Font* getLiveFont(MinecraftUIRenderContext& ctx) noexcept {
     try {
-        return ctx.mDebugTextFontHandle.get().mDefaultFont.get();
+        return raw(ctx.mDebugTextFontHandle).mDefaultFont.get();
     } catch (...) {
         return nullptr;
     }
